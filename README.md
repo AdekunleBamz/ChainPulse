@@ -1,5 +1,8 @@
 # ⚡ ChainPulse
 
+[![Contracts CI](https://github.com/AdekunleBamz/ChainPulse/actions/workflows/contracts.yml/badge.svg)](https://github.com/AdekunleBamz/ChainPulse/actions/workflows/contracts.yml)
+[![Frontend CI](https://github.com/AdekunleBamz/ChainPulse/actions/workflows/frontend.yml/badge.svg)](https://github.com/AdekunleBamz/ChainPulse/actions/workflows/frontend.yml)
+
 > **A Chainhook-Powered Activity Tracker for Stacks**  
 > Built for Stacks Builder Challenge Week 2 - Chainhooks Integration
 
