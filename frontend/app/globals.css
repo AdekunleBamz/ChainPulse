@@ -35,7 +35,7 @@ body {
 body {
   min-height: 100vh;
   background: radial-gradient(circle at 50% 0%, rgba(6, 182, 212, 0.05) 0%, transparent 50%),
-              radial-gradient(circle at 100% 100%, rgba(139, 92, 246, 0.03) 0%, transparent 50%);
+    radial-gradient(circle at 100% 100%, rgba(139, 92, 246, 0.03) 0%, transparent 50%);
 }
 
 .glass {
@@ -50,8 +50,24 @@ body {
   @apply glass rounded-2xl transition-all duration-300;
 }
 
+.text-gradient {
+  @apply bg-gradient-to-r from-pulse-cyan via-pulse-purple to-pulse-pink bg-clip-text text-transparent;
+}
+
+.text-glow {
+  text-shadow: 0 0 20px rgba(6, 182, 212, 0.3);
+}
+
+.heading-xl {
+  @apply text-6xl md:text-8xl font-black tracking-tighter leading-[1.1];
+}
+
+.subheading {
+  @apply text-xl md:text-2xl text-gray-400 font-medium leading-relaxed;
+}
+
 /* Custom Scrollbar */
-::-webkit-scrollbar {
+:::webkit-scrollbar {
   width: 6px;
 }
 
