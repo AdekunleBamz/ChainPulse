@@ -335,22 +335,34 @@ export default function Dashboard() {
           </div>
         </section>
 
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-12">
+        <motion.div 
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.1, duration: 0.5 }}
+          className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-12"
+        >
           {[
             { label: 'Network Users', value: stats.totalUsers, icon: Users, color: 'text-pulse-cyan' },
             { label: 'Total Pulses', value: stats.totalTransactions, icon: Activity, color: 'text-pulse-purple' },
             { label: 'Confirmation Rate', value: `${((stats.successfulTxs / (stats.totalTransactions || 1)) * 100).toFixed(0)}%`, icon: CheckCircle, color: 'text-green-400' },
             { label: 'Gas Contribution', value: formatSTX(stats.totalFees), icon: TrendingUp, color: 'text-pulse-pink' },
           ].map((s, i) => (
-            <div key={i} className="glass-morphism p-6 flex items-center gap-4">
-              <div className="w-12 h-12 glass-morphism flex items-center justify-center rounded-xl"><s.icon className={`w-6 h-6 ${s.color}`} /></div>
+            <motion.div 
+              key={i} 
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ delay: 0.1 * i, duration: 0.4 }}
+              whileHover={{ y: -4, scale: 1.02 }}
+              className="glass-morphism p-6 flex items-center gap-4 group"
+            >
+              <div className="w-12 h-12 glass-morphism flex items-center justify-center rounded-xl transition-transform group-hover:scale-110"><s.icon className={`w-6 h-6 ${s.color}`} /></div>
               <div>
                 <p className="text-2xl font-black text-white leading-tight">{s.value}</p>
                 <p className="text-[10px] font-bold text-gray-500 uppercase tracking-widest">{s.label}</p>
               </div>
-            </div>
+            </motion.div>
           ))}
-        </div>
+        </motion.div>
 
         <div className="grid lg:grid-cols-3 gap-8">
           <section className="lg:col-span-1 glass-morphism overflow-hidden">
