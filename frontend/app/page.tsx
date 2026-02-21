@@ -196,102 +196,116 @@ export default function Dashboard() {
     return diffMins < 1 ? 'Just now' : diffMins < 60 ? `${diffMins}m ago` : `${Math.floor(diffMins / 60)}h ago`;
   };
 
-  if (!showDashboard) {
-    return (
-      <div className="relative min-h-screen">
-        <Navbar userAddress={userAddress} walletConnected={walletConnected} connectWallet={connectWallet} disconnectWallet={disconnectWallet} />
-        <main className="relative z-10 px-6 pt-20 pb-20 text-center">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8 }}
-            className="max-w-5xl mx-auto"
-          >
-            <motion.div
-              initial={{ opacity: 0, scale: 0.9 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ delay: 0.2, duration: 0.5 }}
-              className="inline-flex items-center gap-2 px-4 py-2 bg-pulse-cyan/10 border border-pulse-cyan/20 rounded-full mb-8 animate-float"
-            >
-              <Sparkles className="w-4 h-4 text-pulse-cyan" />
-              <span className="text-xs font-bold text-gray-300 tracking-widest uppercase">Hiro Chainhooks Powered</span>
-              <span className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" />
-            </motion.div>
-
-            <motion.h1
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.4, duration: 0.8 }}
-              className="heading-xl mb-8"
-            >
-              <span className="text-white">Pulse the</span> <br />
-              <span className="text-gradient">Blockchain</span>
-            </motion.h1>
-
-            <motion.p
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.6, duration: 0.8 }}
-              className="subheading mb-12 max-w-2xl mx-auto"
-            >
-              Real-time activity tracking on Stacks. Send pulses, earn rank, and dominate the leaderboard.
-            </motion.p>
-
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.8, duration: 0.8 }}
-              className="flex flex-col sm:flex-row items-center justify-center gap-6 mb-24"
-            >
-              <button
-                onClick={connectWallet}
-                aria-label="Connect Stacks Wallet"
-                className="group relative px-10 py-5 bg-white text-black rounded-2xl font-black text-xl hover:scale-105 transition-all flex items-center gap-3 active:scale-95 shadow-xl shadow-white/10"
-              >
-                <Wallet className="w-6 h-6" /> Connect Wallet <ArrowRight className="w-6 h-6 group-hover:translate-x-1 transition-transform" />
-              </button>
-              <button onClick={() => setShowDashboard(true)} aria-label="Launch Dashboard" className="px-10 py-5 glass-morphism font-black text-xl text-white hover:bg-white/10 transition-all active:scale-95">Launch Tracker</button>
-            </motion.div>
-
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ delay: 1, duration: 1 }}
-              className="grid grid-cols-2 lg:grid-cols-4 gap-6 mb-24"
-            >
-              {[
-                { icon: Users, label: 'Unique Users', value: stats.totalUsers, color: 'text-pulse-cyan', bg: 'bg-pulse-cyan/10' },
-                { icon: Activity, label: 'Transactions', value: stats.totalTransactions, color: 'text-pulse-purple', bg: 'bg-pulse-purple/10' },
-                { icon: Zap, label: 'Chainhooks', value: '9', color: 'text-pulse-blue', bg: 'bg-pulse-blue/10' },
-                { icon: TrendingUp, label: 'Fees (STX)', value: formatSTX(stats.totalFees), color: 'text-pulse-pink', bg: 'bg-pulse-pink/10' },
-              ].map((s, i) => (
-                <div key={i} className="glass-morphism p-8 group">
-                  <div className={`w-14 h-14 mb-4 ${s.bg} rounded-2xl flex items-center justify-center mx-auto group-hover:scale-110 transition-transform`}><s.icon className={`w-7 h-7 ${s.color}`} /></div>
-                  <p className="text-3xl font-black text-white mb-1">{s.value}</p>
-                  <p className="text-sm font-bold text-gray-500 tracking-widest uppercase">{s.label}</p>
-                </div>
-              ))}
-            </motion.div>
-          </motion.div>
-        </main>
-      </div>
-    );
-  }
-
   return (
     <div className="relative min-h-screen">
       <Navbar userAddress={userAddress} walletConnected={walletConnected} connectWallet={connectWallet} disconnectWallet={disconnectWallet} />
 
-      {txStatus && (
-        <div className="fixed top-20 left-1/2 -translate-x-1/2 z-50">
-          <div className="px-6 py-3 glass-morphism border-pulse-cyan/30 text-white rounded-full shadow-2xl flex items-center gap-3">
-            <div className="w-4 h-4 border-2 border-pulse-cyan border-t-transparent rounded-full animate-spin" />
-            <span className="text-sm font-bold uppercase tracking-wider">{txStatus}</span>
-          </div>
-        </div>
-      )}
+      <AnimatePresence mode="wait">
+        {!showDashboard ? (
+          <motion.main
+            key="landing"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0, y: -20 }}
+            transition={{ duration: 0.5 }}
+            className="relative z-10 px-6 pt-20 pb-20 text-center"
+          >
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.8 }}
+              className="max-w-5xl mx-auto"
+            >
+              <motion.div
+                initial={{ opacity: 0, scale: 0.9 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{ delay: 0.2, duration: 0.5 }}
+                className="inline-flex items-center gap-2 px-4 py-2 bg-pulse-cyan/10 border border-pulse-cyan/20 rounded-full mb-8 animate-float"
+              >
+                <Sparkles className="w-4 h-4 text-pulse-cyan" />
+                <span className="text-xs font-bold text-gray-300 tracking-widest uppercase">Hiro Chainhooks Powered</span>
+                <span className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" />
+              </motion.div>
 
-      <main className="max-w-7xl mx-auto px-6 py-12">
+              <motion.h1
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.4, duration: 0.8 }}
+                className="heading-xl mb-8"
+              >
+                <span className="text-white">Pulse the</span> <br />
+                <span className="text-gradient">Blockchain</span>
+              </motion.h1>
+
+              <motion.p
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.6, duration: 0.8 }}
+                className="subheading mb-12 max-w-2xl mx-auto"
+              >
+                Real-time activity tracking on Stacks. Send pulses, earn rank, and dominate the leaderboard.
+              </motion.p>
+
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.8, duration: 0.8 }}
+                className="flex flex-col sm:flex-row items-center justify-center gap-6 mb-24"
+              >
+                <button
+                  onClick={connectWallet}
+                  aria-label="Connect Stacks Wallet"
+                  className="group relative px-10 py-5 bg-white text-black rounded-2xl font-black text-xl hover:scale-105 transition-all flex items-center gap-3 active:scale-95 shadow-xl shadow-white/10"
+                >
+                  <Wallet className="w-6 h-6" /> Connect Wallet <ArrowRight className="w-6 h-6 group-hover:translate-x-1 transition-transform" />
+                </button>
+                <button onClick={() => setShowDashboard(true)} aria-label="Launch Dashboard" className="px-10 py-5 glass-morphism font-black text-xl text-white hover:bg-white/10 transition-all active:scale-95">Launch Tracker</button>
+              </motion.div>
+
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ delay: 1, duration: 1 }}
+                className="grid grid-cols-2 lg:grid-cols-4 gap-6 mb-24"
+              >
+                {[
+                  { icon: Users, label: 'Unique Users', value: stats.totalUsers, color: 'text-pulse-cyan', bg: 'bg-pulse-cyan/10' },
+                  { icon: Activity, label: 'Transactions', value: stats.totalTransactions, color: 'text-pulse-purple', bg: 'bg-pulse-purple/10' },
+                  { icon: Zap, label: 'Chainhooks', value: '9', color: 'text-pulse-blue', bg: 'bg-pulse-blue/10' },
+                  { icon: TrendingUp, label: 'Fees (STX)', value: formatSTX(stats.totalFees), color: 'text-pulse-pink', bg: 'bg-pulse-pink/10' },
+                ].map((s, i) => (
+                  <motion.div
+                    key={i}
+                    whileHover={{ y: -5 }}
+                    className="glass-morphism p-8 group"
+                  >
+                    <div className={`w-14 h-14 mb-4 ${s.bg} rounded-2xl flex items-center justify-center mx-auto group-hover:scale-110 transition-transform`}><s.icon className={`w-7 h-7 ${s.color}`} /></div>
+                    <p className="text-3xl font-black text-white mb-1">{s.value}</p>
+                    <p className="text-sm font-bold text-gray-500 tracking-widest uppercase">{s.label}</p>
+                  </motion.div>
+                ))}
+              </motion.div>
+            </motion.div>
+          </motion.main>
+        ) : (
+          <motion.main 
+            key="dashboard"
+            initial={{ opacity: 0, x: 20 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: 0.5 }}
+            className="max-w-7xl mx-auto px-6 py-12"
+          >
+            {txStatus && (
+              <motion.div 
+                initial={{ opacity: 0, y: -20, x: '-50%' }}
+                animate={{ opacity: 1, y: 0, x: '-50%' }}
+                exit={{ opacity: 0, y: -20, x: '-50%' }}
+                className="fixed top-20 left-1/2 z-50 px-6 py-3 glass-morphism border-pulse-cyan/30 text-white rounded-full shadow-2xl flex items-center gap-3"
+              >
+                <div className="w-4 h-4 border-2 border-pulse-cyan border-t-transparent rounded-full animate-spin" />
+                <span className="text-sm font-bold uppercase tracking-wider">{txStatus}</span>
+              </motion.div>
+            )}
         <section className="mb-12">
           <div className="flex items-center gap-2 mb-6">
             <div className="w-8 h-8 glass-morphism flex items-center justify-center rounded-lg"><Rocket className="w-4 h-4 text-pulse-purple" /></div>
@@ -392,9 +406,13 @@ export default function Dashboard() {
         </div>
       </main>
 
+          </motion.main>
+        )}
+      </AnimatePresence>
+
       <footer className="border-t border-white/5 py-12 mt-20 text-center">
         <p className="text-[10px] font-bold text-gray-600 uppercase tracking-[0.2em]">ChainPulse • Stacks Ecosystem • Powered by Hiro Chainhooks</p>
       </footer>
-    </div>
+    </div >
   );
 }
