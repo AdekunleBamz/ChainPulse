@@ -480,11 +480,11 @@ export default function Dashboard() {
             </motion.div>
 
             <div className="grid lg:grid-cols-3 gap-8">
-              <section className="lg:col-span-1 glass-morphism overflow-hidden">
-                <div className="p-6 border-b border-white/5 flex items-center justify-between">
+              <section className="lg:col-span-1 glass-morphism overflow-hidden border border-white/5">
+                <div className="p-6 border-b border-white/5 flex items-center justify-between bg-white/[0.02]">
                   <h2 className="font-black text-white uppercase tracking-tight flex items-center gap-2"><Trophy className="w-5 h-5 text-yellow-400" /> Leaderboard</h2>
                 </div>
-                <div className="divide-y divide-white/5 h-[500px] overflow-y-auto">
+                <div className="divide-y divide-white/5 h-[500px] overflow-y-auto custom-scrollbar">
                   {loading ? <div className="p-12 text-center text-gray-400 animate-pulse font-bold uppercase tracking-widest text-xs">Syncing Blockchain...</div> :
                     leaderboard.slice(0, 15).map((entry, i) => (
                       <motion.div
@@ -492,12 +492,14 @@ export default function Dashboard() {
                         animate={{ opacity: 1, x: 0 }}
                         transition={{ delay: 0.05 * i }}
                         key={entry.user}
-                        className="p-4 flex items-center gap-4 group hover:bg-white/[0.02] transition-colors"
+                        className="p-4 flex items-center gap-4 group hover:bg-white/[0.03] transition-colors"
                       >
-                        <span className={`w-6 text-xs font-black ${i < 3 ? 'text-pulse-cyan' : 'text-gray-600'}`}>{String(i + 1).padStart(2, '0')}</span>
+                        <span className={`w-8 h-8 rounded-lg flex items-center justify-center text-xs font-black ${i < 3 ? 'bg-pulse-cyan/20 text-pulse-cyan border border-pulse-cyan/30' : 'bg-white/5 text-gray-600'}`}>
+                          {i + 1}
+                        </span>
                         <div className="flex-1 min-w-0">
                           <p className="text-sm font-bold text-white font-mono truncate">{formatAddress(entry.user)}</p>
-                          <p className="text-[10px] text-gray-500 font-bold uppercase tracking-wider">{formatSTX(entry.totalFees)} STX Contributed</p>
+                          <p className="text-[10px] text-gray-500 font-bold uppercase tracking-wider">{formatSTX(entry.totalFees)} STX</p>
                         </div>
                         <div className="text-right">
                           <p className="text-lg font-black text-white">{entry.txCount}</p>
@@ -508,8 +510,8 @@ export default function Dashboard() {
                 </div>
               </section>
 
-              <section className="lg:col-span-2 glass-morphism overflow-hidden">
-                <div className="p-6 border-b border-white/5 flex items-center justify-between">
+              <section className="lg:col-span-2 glass-morphism overflow-hidden border border-white/5">
+                <div className="p-6 border-b border-white/5 flex items-center justify-between bg-white/[0.02]">
                   <h2 className="font-black text-white uppercase tracking-tight flex items-center gap-2"><Activity className="w-5 h-5 text-pulse-cyan" /> Live Activity</h2>
                   <div className="flex items-center gap-2 px-3 py-1 bg-green-500/10 rounded-full border border-green-500/20">
                     <motion.span
@@ -517,10 +519,10 @@ export default function Dashboard() {
                       transition={{ duration: 2, repeat: Infinity }}
                       className="w-1.5 h-1.5 bg-green-500 rounded-full"
                     />
-                    <span className="text-[10px] font-black text-green-400 uppercase tracking-widest">Live Stream</span>
+                    <span className="text-[10px] font-black text-green-400 uppercase tracking-widest text-shadow-glow">Live Stream</span>
                   </div>
                 </div>
-                <div className="divide-y divide-white/5 h-[500px] overflow-y-auto font-medium">
+                <div className="divide-y divide-white/5 h-[500px] overflow-y-auto custom-scrollbar">
                   {loading ? <div className="p-12 text-center text-gray-400 animate-pulse font-bold uppercase tracking-widest text-xs font-medium">Listening to Stacks...</div> :
                     activities.map((activity, i) => (
                       <motion.div
@@ -528,9 +530,9 @@ export default function Dashboard() {
                         animate={{ opacity: 1, y: 0 }}
                         transition={{ delay: 0.05 * i }}
                         key={activity.id}
-                        className="p-6 flex items-center gap-5 group hover:bg-white/[0.02] transition-colors"
+                        className="p-6 flex items-center gap-5 group hover:bg-white/[0.03] transition-colors"
                       >
-                        <div className="w-12 h-12 rounded-2xl flex items-center justify-center transition-transform group-hover:scale-110 bg-white/5">
+                        <div className="w-12 h-12 rounded-2xl flex items-center justify-center transition-transform group-hover:scale-110 bg-white/5 border border-white/5">
                           <Activity className="w-5 h-5 text-pulse-cyan" />
                         </div>
                         <div className="flex-1">
@@ -544,7 +546,7 @@ export default function Dashboard() {
                             <span className="text-[10px] font-black text-pulse-cyan/60 uppercase tracking-widest">{formatSTX(activity.fee)} STX Fee</span>
                           </div>
                         </div>
-                        <a href={`https://explorer.hiro.so/txid/${activity.txId}?chain=mainnet`} target="_blank" rel="noopener noreferrer" className="p-2 glass-morphism text-gray-500 hover:text-white transition-colors"><ExternalLink className="w-4 h-4" /></a>
+                        <a href={`https://explorer.hiro.so/txid/${activity.txId}?chain=mainnet`} target="_blank" rel="noopener noreferrer" className="p-2 glass-morphism text-gray-500 hover:text-white transition-colors border-white/5"><ExternalLink className="w-4 h-4" /></a>
                       </motion.div>
                     ))}
                 </div>
