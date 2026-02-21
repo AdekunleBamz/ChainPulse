@@ -1,403 +1,413 @@
+'use client';
+
+import { useState, useEffect } from 'react';
+import {
+  Activity,
+  Zap,
+  Trophy,
+  Clock,
+  TrendingUp,
+  Users,
+  Flame,
+  Wallet,
+  Send,
+  Rocket,
+  CheckCircle,
+  Sparkles,
+  ArrowRight,
+  Globe,
+  Shield,
+  RefreshCw,
+  ExternalLink
+} from 'lucide-react';
+import { AppConfig, UserSession, showConnect } from '@stacks/connect';
+import {
+  AnchorMode,
+  PostConditionMode,
+  uintCV,
+  FungibleConditionCode,
+  makeStandardSTXPostCondition
+} from '@stacks/transactions';
 import { Navbar } from '@/components/Navbar';
 
-// ... (rest of imports and interfaces remains until Dashboard component)
+const appConfig = new AppConfig(['store_write']);
+const userSession = new UserSession({ appConfig });
+
+// Contract addresses
+const PULSE_CORE_CONTRACT = 'SP3FKNEZ86RG5RT7SZ5FBRGH85FZNG94ZH1MCGG6N.pulse-core';
+const PULSE_REWARDS_CONTRACT = 'SP3FKNEZ86RG5RT7SZ5FBRGH85FZNG94ZH1MCGG6N.pulse-rewards';
+const PULSE_BADGE_CONTRACT = 'SP3FKNEZ86RG5RT7SZ5FBRGH85FZNG94ZH1MCGG6N.pulse-badge-nft';
+const CONTRACT_ADDRESS = 'SP3FKNEZ86RG5RT7SZ5FBRGH85FZNG94ZH1MCGG6N';
+const CONTRACT_NAME = 'pulse-core';
+
+// Hiro API
+const HIRO_API = 'https://api.hiro.so';
+
+interface Transaction {
+  tx_id: string;
+  sender_address: string;
+  tx_status: string;
+  tx_type: string;
+  block_height: number;
+  burn_block_time: number;
+  burn_block_time_iso: string;
+  fee_rate: string;
+  contract_call?: {
+    function_name: string;
+    function_args: any[];
+  };
+}
+
+interface ActivityRecord {
+  id: string;
+  txId: string;
+  user: string;
+  eventType: string;
+  blockHeight: number;
+  timestamp: string;
+  fee: number;
+  status: string;
+}
+
+interface LeaderboardEntry {
+  user: string;
+  txCount: number;
+  totalFees: number;
+  lastActive: string;
+}
+
+interface Stats {
+  totalTransactions: number;
+  totalUsers: number;
+  totalFees: number;
+  successfulTxs: number;
+}
 
 export default function Dashboard() {
-  // ... (state hooks remain)
+  const [walletConnected, setWalletConnected] = useState(false);
+  const [userAddress, setUserAddress] = useState<string | null>(null);
+  const [activities, setActivities] = useState<ActivityRecord[]>([]);
+  const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>([]);
+  const [stats, setStats] = useState<Stats>({ totalTransactions: 0, totalUsers: 0, totalFees: 0, successfulTxs: 0 });
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [txLoading, setTxLoading] = useState<string | null>(null);
+  const [txStatus, setTxStatus] = useState<string | null>(null);
+  const [showDashboard, setShowDashboard] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  // Landing Page
+  useEffect(() => {
+    if (userSession.isUserSignedIn()) {
+      const userData = userSession.loadUserData();
+      setWalletConnected(true);
+      setUserAddress(userData.profile.stxAddress.mainnet);
+      setShowDashboard(true);
+    }
+  }, []);
+
+  const fetchBlockchainData = async () => {
+    try {
+      setError(null);
+      const txResponse = await fetch(`${HIRO_API}/extended/v1/address/${PULSE_CORE_CONTRACT}/transactions?limit=50`);
+      if (!txResponse.ok) throw new Error('Failed to fetch transactions');
+
+      const txData = await txResponse.json();
+      const transactions: Transaction[] = txData.results || [];
+
+      const processedActivities: ActivityRecord[] = transactions
+        .filter((tx: Transaction) => tx.tx_type === 'contract_call')
+        .map((tx: Transaction) => {
+          const functionName = tx.contract_call?.function_name || 'unknown';
+          let eventType = 'unknown';
+          if (functionName.includes('pulse') && !functionName.includes('mega')) eventType = 'pulse';
+          else if (functionName.includes('boost')) eventType = 'boost';
+          else if (functionName.includes('checkin') || functionName.includes('check-in')) eventType = 'checkin';
+          else if (functionName.includes('mega')) eventType = 'mega-pulse';
+          else if (functionName.includes('challenge')) eventType = 'challenge';
+          else eventType = functionName;
+
+          return {
+            id: tx.tx_id,
+            txId: tx.tx_id,
+            user: tx.sender_address,
+            eventType,
+            blockHeight: tx.block_height,
+            timestamp: tx.burn_block_time_iso,
+            fee: parseInt(tx.fee_rate) || 0,
+            status: tx.tx_status
+          };
+        });
+
+      setActivities(processedActivities);
+
+      const userStats: Record<string, LeaderboardEntry> = {};
+      transactions.forEach((tx: Transaction) => {
+        if (tx.tx_type === 'contract_call') {
+          const user = tx.sender_address;
+          if (!userStats[user]) {
+            userStats[user] = { user, txCount: 0, totalFees: 0, lastActive: tx.burn_block_time_iso };
+          }
+          userStats[user].txCount++;
+          userStats[user].totalFees += parseInt(tx.fee_rate) || 0;
+          if (new Date(tx.burn_block_time_iso) > new Date(userStats[user].lastActive)) {
+            userStats[user].lastActive = tx.burn_block_time_iso;
+          }
+        }
+      });
+
+      setLeaderboard(Object.values(userStats).sort((a, b) => b.txCount - a.txCount));
+
+      setStats({
+        totalTransactions: transactions.length,
+        totalUsers: new Set(transactions.map((tx: Transaction) => tx.sender_address)).size,
+        totalFees: transactions.reduce((sum: number, tx: Transaction) => sum + (parseInt(tx.fee_rate) || 0), 0),
+        successfulTxs: transactions.filter((tx: Transaction) => tx.tx_status === 'success').length
+      });
+    } catch (err) {
+      console.error('Error fetching blockchain data:', err);
+      setError('Failed to fetch data.');
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchBlockchainData();
+    const interval = setInterval(fetchBlockchainData, 30000);
+    return () => clearInterval(interval);
+  }, []);
+
+  const handleRefresh = () => { setRefreshing(true); fetchBlockchainData(); };
+
+  const connectWallet = () => {
+    showConnect({
+      appDetails: { name: 'ChainPulse', icon: 'https://chainpulse.app/icon.png' },
+      redirectTo: '/',
+      onFinish: () => {
+        const userData = userSession.loadUserData();
+        setWalletConnected(true);
+        setUserAddress(userData.profile.stxAddress.mainnet);
+        setShowDashboard(true);
+      },
+      userSession,
+    });
+  };
+
+  const disconnectWallet = () => { userSession.signUserOut(); setWalletConnected(false); setUserAddress(null); };
+
+  const callContract = async (functionName: string, functionArgs: any[], postConditionAmount?: number) => {
+    if (!walletConnected || !userAddress) { alert('Connect wallet first'); return; }
+    setTxLoading(functionName);
+    setTxStatus('Opening wallet...');
+    try {
+      const postConditions = postConditionAmount ? [makeStandardSTXPostCondition(userAddress, FungibleConditionCode.LessEqual, postConditionAmount)] : [];
+      const txOptions = {
+        contractAddress: CONTRACT_ADDRESS, contractName: CONTRACT_NAME, functionName, functionArgs,
+        network: 'mainnet' as const, anchorMode: AnchorMode.Any, postConditionMode: PostConditionMode.Deny, postConditions,
+        onFinish: (data: any) => {
+          setTxStatus(`Submitted! TX: ${data.txId.slice(0, 8)}...`);
+          setTimeout(() => { setTxStatus(null); setTxLoading(null); setTimeout(fetchBlockchainData, 5000); }, 3000);
+        },
+        onCancel: () => { setTxStatus(null); setTxLoading(null); },
+      };
+      const { openContractCall } = await import('@stacks/connect');
+      await openContractCall(txOptions);
+    } catch (error) {
+      setTxStatus('Error: ' + (error as Error).message);
+      setTxLoading(null);
+      setTimeout(() => setTxStatus(null), 5000);
+    }
+  };
+
+  const formatAddress = (address: string) => `${address.slice(0, 6)}...${address.slice(-4)}`;
+  const formatSTX = (microSTX: number) => (microSTX / 1000000).toFixed(4);
+  const formatTime = (isoString: string) => {
+    const diffMins = Math.floor((new Date().getTime() - new Date(isoString).getTime()) / 60000);
+    return diffMins < 1 ? 'Just now' : diffMins < 60 ? `${diffMins}m ago` : `${Math.floor(diffMins / 60)}h ago`;
+  };
+
+  const getEventIcon = (eventType: string) => {
+    switch (eventType) {
+      case 'pulse': return <Send className="w-5 h-5" />;
+      case 'boost': return <Zap className="w-5 h-5" />;
+      case 'checkin': return <CheckCircle className="w-5 h-5" />;
+      case 'mega-pulse': return <Flame className="w-5 h-5" />;
+      case 'challenge': return <Trophy className="w-5 h-5" />;
+      default: return <Activity className="w-5 h-5" />;
+    }
+  };
+
+  const getEventColor = (eventType: string) => {
+    switch (eventType) {
+      case 'pulse': return 'text-pulse-cyan bg-pulse-cyan/10';
+      case 'boost': return 'text-yellow-400 bg-yellow-400/10';
+      case 'checkin': return 'text-green-400 bg-green-400/10';
+      case 'mega-pulse': return 'text-pulse-pink bg-pulse-pink/10';
+      case 'challenge': return 'text-pulse-purple bg-pulse-purple/10';
+      default: return 'text-gray-400 bg-gray-400/10';
+    }
+  };
+
   if (!showDashboard) {
     return (
       <div className="relative min-h-screen">
-        <Navbar
-          userAddress={userAddress}
-          walletConnected={walletConnected}
-          connectWallet={connectWallet}
-          disconnectWallet={disconnectWallet}
-        />
-
-        <main className="relative z-10 px-6 pt-20 pb-20">
-          <div className="max-w-5xl mx-auto text-center">
-            {/* Badge */}
+        <Navbar userAddress={userAddress} walletConnected={walletConnected} connectWallet={connectWallet} disconnectWallet={disconnectWallet} />
+        <main className="relative z-10 px-6 pt-20 pb-20 text-center">
+          <div className="max-w-5xl mx-auto">
             <div className="inline-flex items-center gap-2 px-4 py-2 bg-pulse-cyan/10 border border-pulse-cyan/20 rounded-full mb-8 animate-float">
               <Sparkles className="w-4 h-4 text-pulse-cyan" />
-              <span className="text-xs font-bold text-gray-300 uppercase tracking-widest">Hiro Chainhooks Powered</span>
+              <span className="text-xs font-bold text-gray-300 tracking-widest uppercase">Hiro Chainhooks Powered</span>
               <span className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" />
             </div>
-
-            {/* Main Heading */}
-            <h1 className="text-6xl md:text-8xl font-black mb-8 leading-[1.1] tracking-tighter">
-              <span className="text-white">Pulse the</span>
-              <br />
-              <span className="bg-gradient-to-r from-pulse-cyan via-pulse-purple to-pulse-pink bg-clip-text text-transparent">
-                Blockchain
-              </span>
+            <h1 className="text-6xl md:text-8xl font-black mb-8 leading-tight tracking-tighter text-white">
+              Pulse the <br /><span className="bg-gradient-to-r from-pulse-cyan via-pulse-purple to-pulse-pink bg-clip-text text-transparent">Blockchain</span>
             </h1>
-
-            {/* Subtitle */}
-            <p className="text-xl md:text-2xl text-gray-400 mb-12 max-w-2xl mx-auto font-medium leading-relaxed">
-              Real-time activity tracking on Stacks. Send pulses, earn rank, and dominate the leaderboard.
-            </p>
-
-            {/* CTA Buttons */}
+            <p className="text-xl text-gray-400 mb-12 max-w-2xl mx-auto font-medium">Real-time activity tracking on Stacks. Send pulses, earn rank, and dominate the leaderboard.</p>
             <div className="flex flex-col sm:flex-row items-center justify-center gap-6 mb-24">
-              <button
-                onClick={connectWallet}
-                className="group relative px-10 py-5 bg-white text-black rounded-2xl font-black text-xl shadow-[0_0_40px_rgba(255,255,255,0.2)] hover:shadow-[0_0_60px_rgba(255,255,255,0.4)] hover:scale-105 transition-all flex items-center gap-3 overflow-hidden"
-              >
-                <Wallet className="w-6 h-6" />
-                Connect Wallet
-                <ArrowRight className="w-6 h-6 group-hover:translate-x-1 transition-transform" />
+              <button onClick={connectWallet} className="group relative px-10 py-5 bg-white text-black rounded-2xl font-black text-xl hover:scale-105 transition-all flex items-center gap-3 active:scale-95 shadow-xl shadow-white/10">
+                <Wallet className="w-6 h-6" /> Connect Wallet <ArrowRight className="w-6 h-6 group-hover:translate-x-1 transition-transform" />
               </button>
-              <button
-                onClick={() => setShowDashboard(true)}
-                className="px-10 py-5 glass-morphism font-black text-xl text-white hover:bg-white/10 transition-all active:scale-95"
-              >
-                Launch Tracker
-              </button>
+              <button onClick={() => setShowDashboard(true)} className="px-10 py-5 glass-morphism font-black text-xl text-white hover:bg-white/10 transition-all active:scale-95">Launch Tracker</button>
             </div>
-
-            {/* Live Stats Preview */}
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-6 mb-24">
               {[
-                { icon: Users, label: 'Unique Users', value: loading ? '...' : stats.totalUsers, color: 'text-pulse-cyan', bg: 'bg-pulse-cyan/10' },
-                { icon: Activity, label: 'Transactions', value: loading ? '...' : stats.totalTransactions, color: 'text-pulse-purple', bg: 'bg-pulse-purple/10' },
+                { icon: Users, label: 'Unique Users', value: stats.totalUsers, color: 'text-pulse-cyan', bg: 'bg-pulse-cyan/10' },
+                { icon: Activity, label: 'Transactions', value: stats.totalTransactions, color: 'text-pulse-purple', bg: 'bg-pulse-purple/10' },
                 { icon: Zap, label: 'Chainhooks', value: '9', color: 'text-pulse-blue', bg: 'bg-pulse-blue/10' },
-                { icon: TrendingUp, label: 'Fees (STX)', value: loading ? '...' : formatSTX(stats.totalFees), color: 'text-pulse-pink', bg: 'bg-pulse-pink/10' },
+                { icon: TrendingUp, label: 'Fees (STX)', value: formatSTX(stats.totalFees), color: 'text-pulse-pink', bg: 'bg-pulse-pink/10' },
               ].map((s, i) => (
-                <div key={i} className="glass-morphism p-8 group hover:border-white/20">
-                  <div className={`w-14 h-14 mb-4 ${s.bg} rounded-2xl flex items-center justify-center mx-auto transition-transform group-hover:scale-110 group-hover:rotate-3`}>
-                    <s.icon className={`w-7 h-7 ${s.color}`} />
-                  </div>
+                <div key={i} className="glass-morphism p-8 group">
+                  <div className={`w-14 h-14 mb-4 ${s.bg} rounded-2xl flex items-center justify-center mx-auto group-hover:scale-110 transition-transform`}><s.icon className={`w-7 h-7 ${s.color}`} /></div>
                   <p className="text-3xl font-black text-white mb-1">{s.value}</p>
-                  <p className="text-sm font-bold text-gray-500 uppercase tracking-widest">{s.label}</p>
-                </div>
-              ))}
-            </div>
-
-            {/* Features */}
-            <div className="grid md:grid-cols-3 gap-6 text-left">
-              {[
-                { icon: Globe, title: 'Deep Insights', desc: 'Direct-to-chain data streams via Hiro API.', color: 'text-pulse-cyan' },
-                { icon: Shield, title: 'Mainnet Ready', desc: 'Production-grade smart contracts on Stacks.', color: 'text-pulse-purple' },
-                { icon: Trophy, title: 'Pulse Rank', desc: 'Dynamic leaderboard driven by on-chain activity.', color: 'text-pulse-pink' },
-              ].map((f, i) => (
-                <div key={i} className="glass-morphism p-8 group hover:bg-white/[0.05]">
-                  <f.icon className={`w-10 h-10 ${f.color} mb-6 transition-transform group-hover:scale-110`} />
-                  <h3 className="text-2xl font-black text-white mb-3">{f.title}</h3>
-                  <p className="text-gray-400 font-medium leading-relaxed">{f.desc}</p>
+                  <p className="text-sm font-bold text-gray-500 tracking-widest uppercase">{s.label}</p>
                 </div>
               ))}
             </div>
           </div>
         </main>
-
-        {/* Footer */}
-        <footer className="relative z-10 border-t border-white/5 py-10 mt-20">
-          <div className="max-w-7xl mx-auto px-6 flex flex-col md:flex-row justify-between items-center gap-6">
-            <div className="flex items-center gap-2">
-              <div className="w-8 h-8 bg-white/10 rounded-lg flex items-center justify-center">
-                <Activity className="w-4 h-4 text-white" />
-              </div>
-              <span className="font-bold text-white">ChainPulse</span>
-            </div>
-            <p className="text-gray-500 text-sm font-medium">
-              Built for Stacks Builders • Live on Mainnet • © 2026
-            </p>
-          </div>
-        </footer>
       </div>
     );
   }
 
-  // Dashboard with Real Data
   return (
-    <div className="min-h-screen bg-gray-950 relative">
-      {/* Background */}
-      <div className="absolute inset-0">
-        <div className="absolute inset-0 bg-gradient-to-br from-purple-900/20 via-gray-950 to-blue-900/20" />
-        <div className="absolute top-0 right-0 w-80 h-80 bg-purple-600/15 rounded-full filter blur-3xl" />
-        <div className="absolute bottom-0 left-0 w-80 h-80 bg-blue-600/15 rounded-full filter blur-3xl" />
-      </div>
+    <div className="relative min-h-screen">
+      <Navbar userAddress={userAddress} walletConnected={walletConnected} connectWallet={connectWallet} disconnectWallet={disconnectWallet} />
 
-      {/* Header */}
-      <header className="relative z-10 border-b border-white/10 backdrop-blur-xl">
-        <div className="max-w-6xl mx-auto px-5 py-4 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 bg-gradient-to-br from-purple-500 to-blue-600 rounded-lg flex items-center justify-center">
-              <Activity className="w-5 h-5 text-white" />
-            </div>
-            <span className="text-xl font-bold text-white">ChainPulse</span>
-            <span className="px-2 py-1 bg-green-500/20 text-green-400 rounded text-xs font-bold">MAINNET</span>
-          </div>
-          <div className="flex items-center gap-3">
-            <button
-              onClick={handleRefresh}
-              disabled={refreshing}
-              className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white/5 border border-white/10 text-gray-300 hover:bg-white/10 transition-all disabled:opacity-50"
-            >
-              <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin' : ''}`} />
-              <span className="text-xs">Refresh</span>
-            </button>
-            {walletConnected ? (
-              <div className="flex items-center gap-2">
-                <span className="px-3 py-1.5 bg-white/10 border border-white/20 rounded-lg text-sm text-white font-mono">
-                  {formatAddress(userAddress || '')}
-                </span>
-                <button
-                  onClick={disconnectWallet}
-                  className="px-3 py-1.5 bg-red-500/20 border border-red-500/30 text-red-400 rounded-lg text-sm hover:bg-red-500/30 transition-all"
-                >
-                  Disconnect
-                </button>
-              </div>
-            ) : (
-              <button
-                onClick={connectWallet}
-                className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-purple-600 to-blue-600 rounded-lg text-white font-semibold hover:scale-105 transition-transform"
-              >
-                <Wallet className="w-4 h-4" />
-                Connect
-              </button>
-            )}
-          </div>
-        </div>
-      </header>
-
-      {/* Status Toast */}
       {txStatus && (
-        <div className="fixed top-20 left-1/2 -translate-x-1/2 z-50 animate-bounce">
-          <div className="px-6 py-3 bg-gradient-to-r from-purple-600 to-blue-600 text-white rounded-xl shadow-2xl flex items-center gap-3">
-            <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-            {txStatus}
-          </div>
-        </div>
-      )}
-
-      {/* Error Toast */}
-      {error && (
         <div className="fixed top-20 left-1/2 -translate-x-1/2 z-50">
-          <div className="px-6 py-3 bg-red-600 text-white rounded-xl shadow-2xl">
-            {error}
+          <div className="px-6 py-3 glass-morphism border-pulse-cyan/30 text-white rounded-full shadow-2xl flex items-center gap-3">
+            <div className="w-4 h-4 border-2 border-pulse-cyan border-t-transparent rounded-full animate-spin" />
+            <span className="text-sm font-bold uppercase tracking-wider">{txStatus}</span>
           </div>
         </div>
       )}
 
-      <main className="relative z-10 max-w-6xl mx-auto px-5 py-6">
-        {/* Action Buttons */}
+      <main className="max-w-7xl mx-auto px-6 py-12">
+        {/* Quick Actions */}
         {walletConnected && (
-          <div className="mb-6">
-            <h2 className="text-base font-bold text-white mb-3 flex items-center gap-2">
-              <Rocket className="w-5 h-5 text-purple-400" />
-              Quick Actions
-            </h2>
-            <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
+          <section className="mb-12">
+            <div className="flex items-center gap-2 mb-6">
+              <div className="w-8 h-8 glass-morphism flex items-center justify-center rounded-lg"><Rocket className="w-4 h-4 text-pulse-purple" /></div>
+              <h2 className="text-xl font-black text-white uppercase tracking-tight">Quick Actions</h2>
+            </div>
+            <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
               {[
-                { fn: sendPulse, icon: Send, name: 'Send Pulse', cost: '~0.001 STX', bg: 'from-blue-500 to-cyan-500', key: 'send-pulse' },
-                { fn: sendBoost, icon: Zap, name: 'Boost', cost: '~0.005 STX', bg: 'from-yellow-500 to-orange-500', key: 'send-boost' },
-                { fn: dailyCheckin, icon: CheckCircle, name: 'Check In', cost: 'Gas only', bg: 'from-green-500 to-emerald-500', key: 'daily-checkin-action' },
-                { fn: sendMegaPulse, icon: Flame, name: 'Mega Pulse', cost: '~0.005 STX', bg: 'from-red-500 to-pink-500', key: 'send-mega-pulse' },
-                { fn: completeChallenge, icon: Trophy, name: 'Challenge', cost: '~0.003 STX', bg: 'from-purple-500 to-indigo-500', key: 'complete-challenge' },
-              ].map((action, i) => (
-                <button
-                  key={i}
-                  onClick={action.fn}
-                  disabled={txLoading !== null}
-                  className={`group p-4 bg-gradient-to-br ${action.bg} rounded-xl text-white hover:scale-105 hover:shadow-xl transition-all disabled:opacity-50 disabled:hover:scale-100`}
-                >
-                  {txLoading === action.key ? (
-                    <div className="w-7 h-7 mb-2 mx-auto border-2 border-white border-t-transparent rounded-full animate-spin" />
-                  ) : (
-                    <action.icon className="w-7 h-7 mb-2 mx-auto group-hover:scale-110 transition-transform" />
-                  )}
-                  <p className="font-bold text-sm">{action.name}</p>
-                  <p className="text-xs opacity-80">{action.cost}</p>
+                { id: 'send-pulse', fn: () => callContract('send-pulse', [], 100000), icon: Send, name: 'Pulse', cost: '~0.001 STX', color: 'hover:border-pulse-cyan hover:shadow-pulse-cyan/10' },
+                { id: 'send-boost', fn: () => callContract('send-boost', [], 500000), icon: Zap, name: 'Boost', cost: '~0.005 STX', color: 'hover:border-yellow-400 hover:shadow-yellow-400/10' },
+                { id: 'daily-checkin', fn: () => callContract('daily-checkin-action', []), icon: CheckCircle, name: 'Check In', cost: 'Gas only', color: 'hover:border-green-400 hover:shadow-green-400/10' },
+                { id: 'mega-pulse', fn: () => callContract('send-mega-pulse', [uintCV(5)], 500000), icon: Flame, name: 'Mega', cost: '~0.005 STX', color: 'hover:border-pulse-pink hover:shadow-pulse-pink/10' },
+                { id: 'complete-challenge', fn: () => callContract('complete-challenge', [uintCV(1)], 300000), icon: Trophy, name: 'Challenge', cost: '~0.003 STX', color: 'hover:border-pulse-purple hover:shadow-pulse-purple/10' },
+              ].map((action) => (
+                <button key={action.id} onClick={action.fn} disabled={txLoading !== null} className={`glass-morphism p-6 flex flex-col items-center group transition-all active:scale-95 ${action.color}`}>
+                  {txLoading === action.id ? <div className="w-8 h-8 mb-3 border-2 border-white/20 border-t-white rounded-full animate-spin" /> : <action.icon className="w-8 h-8 mb-3 transition-transform group-hover:scale-110" />}
+                  <span className="font-black text-white text-sm uppercase tracking-wider">{action.name}</span>
+                  <span className="text-[10px] text-gray-500 font-bold mt-1 uppercase leading-none">{action.cost}</span>
                 </button>
               ))}
             </div>
-          </div>
+          </section>
         )}
 
-        {/* Stats from Real Data */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
+        {/* Real-time Stats */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-12">
           {[
-            { icon: Users, label: 'Unique Users', value: loading ? '...' : stats.totalUsers, bg: 'from-blue-500 to-cyan-500' },
-            { icon: Activity, label: 'Total TXs', value: loading ? '...' : stats.totalTransactions, bg: 'from-green-500 to-emerald-500' },
-            { icon: CheckCircle, label: 'Successful', value: loading ? '...' : stats.successfulTxs, bg: 'from-yellow-500 to-orange-500' },
-            { icon: TrendingUp, label: 'Fees (STX)', value: loading ? '...' : formatSTX(stats.totalFees), bg: 'from-purple-500 to-pink-500' },
+            { label: 'Network Users', value: stats.totalUsers, icon: Users, color: 'text-pulse-cyan' },
+            { label: 'Total Pulses', value: stats.totalTransactions, icon: Activity, color: 'text-pulse-purple' },
+            { label: 'Confirmation Rate', value: `${((stats.successfulTxs / (stats.totalTransactions || 1)) * 100).toFixed(0)}%`, icon: CheckCircle, color: 'text-green-400' },
+            { label: 'Gas Contribution', value: formatSTX(stats.totalFees), icon: TrendingUp, color: 'text-pulse-pink' },
           ].map((s, i) => (
-            <div key={i} className="p-4 bg-white/5 border border-white/10 rounded-xl hover:bg-white/10 transition-all">
-              <div className={`w-10 h-10 mb-2 bg-gradient-to-br ${s.bg} rounded-lg flex items-center justify-center`}>
-                <s.icon className="w-5 h-5 text-white" />
+            <div key={i} className="glass-morphism p-6 flex items-center gap-4">
+              <div className="w-12 h-12 glass-morphism flex items-center justify-center rounded-xl"><s.icon className={`w-6 h-6 ${s.color}`} /></div>
+              <div>
+                <p className="text-2xl font-black text-white leading-tight">{s.value}</p>
+                <p className="text-[10px] font-bold text-gray-500 uppercase tracking-widest">{s.label}</p>
               </div>
-              <p className="text-xl font-bold text-white">{s.value}</p>
-              <p className="text-xs text-gray-400">{s.label}</p>
             </div>
           ))}
         </div>
 
-        <div className="grid md:grid-cols-3 gap-5">
-          {/* Leaderboard - Real Data */}
-          <div className="bg-white/5 border border-white/10 rounded-xl overflow-hidden">
-            <div className="p-4 border-b border-white/10 flex items-center justify-between">
-              <h2 className="font-bold text-white flex items-center gap-2">
-                <Trophy className="w-5 h-5 text-yellow-400" />
-                Leaderboard
-              </h2>
-              <span className="text-xs text-gray-400">By TX Count</span>
+        <div className="grid lg:grid-cols-3 gap-8">
+          {/* Leaderboard */}
+          <section className="lg:col-span-1 glass-morphism overflow-hidden">
+            <div className="p-6 border-b border-white/5 flex items-center justify-between">
+              <h2 className="font-black text-white uppercase tracking-tight flex items-center gap-2"><Trophy className="w-5 h-5 text-yellow-400" /> Leaderboard</h2>
             </div>
-            <div className="divide-y divide-white/5 max-h-[400px] overflow-y-auto">
-              {loading ? (
-                <div className="p-8 text-center text-gray-400">
-                  <div className="w-8 h-8 border-2 border-purple-500 border-t-transparent rounded-full animate-spin mx-auto mb-3" />
-                  <p>Loading from blockchain...</p>
-                </div>
-              ) : leaderboard.length === 0 ? (
-                <div className="p-8 text-center text-gray-400">
-                  <Trophy className="w-12 h-12 mx-auto mb-3 opacity-30" />
-                  <p>No activity yet</p>
-                </div>
-              ) : (
-                leaderboard.slice(0, 10).map((entry, index) => (
-                  <a
-                    key={entry.user}
-                    href={`https://explorer.hiro.so/address/${entry.user}?chain=mainnet`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="p-3 flex items-center gap-3 hover:bg-white/5 transition-all block"
-                  >
-                    <div className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-sm text-white ${index === 0 ? 'bg-gradient-to-br from-yellow-400 to-orange-500' :
-                        index === 1 ? 'bg-gradient-to-br from-gray-300 to-gray-400' :
-                          index === 2 ? 'bg-gradient-to-br from-orange-400 to-red-500' :
-                            'bg-gray-600'
-                      }`}>
-                      {index + 1}
-                    </div>
+            <div className="divide-y divide-white/5 h-[500px] overflow-y-auto">
+              {loading ? <div className="p-12 text-center text-gray-400 animate-pulse font-bold uppercase tracking-widest text-xs">Syncing Blockchain...</div> :
+                leaderboard.slice(0, 15).map((entry, i) => (
+                  <div key={entry.user} className="p-4 flex items-center gap-4 group hover:bg-white/[0.02] transition-colors">
+                    <span className={`w-6 text-xs font-black ${i < 3 ? 'text-pulse-cyan' : 'text-gray-600'}`}>{String(i + 1).padStart(2, '0')}</span>
                     <div className="flex-1 min-w-0">
-                      <p className="text-white text-sm font-medium truncate">{formatAddress(entry.user)}</p>
-                      <p className="text-xs text-gray-400">{formatSTX(entry.totalFees)} STX fees</p>
+                      <p className="text-sm font-bold text-white font-mono truncate">{formatAddress(entry.user)}</p>
+                      <p className="text-[10px] text-gray-500 font-bold uppercase tracking-wider">{formatSTX(entry.totalFees)} STX Contributed</p>
                     </div>
                     <div className="text-right">
-                      <p className="text-white font-bold">{entry.txCount}</p>
-                      <p className="text-xs text-gray-400">txs</p>
+                      <p className="text-lg font-black text-white">{entry.txCount}</p>
+                      <p className="text-[9px] font-black text-pulse-cyan uppercase leading-none">Pulses</p>
                     </div>
-                  </a>
-                ))
-              )}
+                  </div>
+                ))}
             </div>
-          </div>
+          </section>
 
-          {/* Activity Feed - Real Data */}
-          <div className="md:col-span-2 bg-white/5 border border-white/10 rounded-xl overflow-hidden">
-            <div className="p-4 border-b border-white/10 flex items-center justify-between">
-              <h2 className="font-bold text-white flex items-center gap-2">
-                <Activity className="w-5 h-5 text-blue-400" />
-                Live Activity
-              </h2>
-              <span className="px-3 py-1 bg-green-500/20 text-green-400 rounded-full text-xs font-semibold">
-                ⚡ Real Blockchain Data
-              </span>
+          {/* Activity Feed */}
+          <section className="lg:col-span-2 glass-morphism overflow-hidden">
+            <div className="p-6 border-b border-white/5 flex items-center justify-between">
+              <h2 className="font-black text-white uppercase tracking-tight flex items-center gap-2"><Activity className="w-5 h-5 text-pulse-cyan" /> Live Activity</h2>
+              <div className="flex items-center gap-2 px-3 py-1 bg-green-500/10 rounded-full border border-green-500/20"><span className="w-1.5 h-1.5 bg-green-500 rounded-full animate-pulse" /><span className="text-[10px] font-black text-green-400 uppercase tracking-widest">Live Stream</span></div>
             </div>
-            <div className="divide-y divide-white/5 max-h-[400px] overflow-y-auto">
-              {loading ? (
-                <div className="p-12 text-center text-gray-400">
-                  <div className="w-10 h-10 border-2 border-purple-500 border-t-transparent rounded-full animate-spin mx-auto mb-4" />
-                  <p className="text-lg">Fetching from Hiro API...</p>
-                </div>
-              ) : activities.length === 0 ? (
-                <div className="p-12 text-center text-gray-400">
-                  <Activity className="w-16 h-16 mx-auto mb-4 opacity-30" />
-                  <p className="text-lg">No transactions found</p>
-                  <p className="text-sm mt-2">Be the first to send a pulse!</p>
-                </div>
-              ) : (
+            <div className="divide-y divide-white/5 h-[500px] overflow-y-auto font-medium">
+              {loading ? <div className="p-12 text-center text-gray-400 animate-pulse font-bold uppercase tracking-widest text-xs font-medium">Listening to Stacks...</div> :
                 activities.map((activity) => (
-                  <a
-                    key={activity.id}
-                    href={`https://explorer.hiro.so/txid/${activity.txId}?chain=mainnet`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="p-4 flex items-center gap-4 hover:bg-white/5 transition-all block"
-                  >
-                    <div className={`w-11 h-11 rounded-lg bg-gradient-to-br ${getEventColor(activity.eventType)} flex items-center justify-center text-white`}>
+                  <div key={activity.id} className="p-6 flex items-center gap-5 group hover:bg-white/[0.02] transition-colors">
+                    <div className={`w-12 h-12 rounded-2xl flex items-center justify-center transition-transform group-hover:scale-110 ${getEventColor(activity.eventType)}`}>
                       {getEventIcon(activity.eventType)}
                     </div>
                     <div className="flex-1">
-                      <div className="flex items-center justify-between">
+                      <div className="flex items-center justify-between mb-1">
                         <div className="flex items-center gap-2">
-                          <p className="text-white font-medium capitalize">
-                            {activity.eventType.replace(/-/g, ' ')}
-                          </p>
-                          <span className={`px-2 py-0.5 rounded text-xs ${activity.status === 'success'
-                              ? 'bg-green-500/20 text-green-400'
-                              : activity.status === 'pending'
-                                ? 'bg-yellow-500/20 text-yellow-400'
-                                : 'bg-red-500/20 text-red-400'
-                            }`}>
-                            {activity.status}
-                          </span>
+                          <span className="text-xs font-black text-white uppercase tracking-tight">{activity.eventType.replace(/-/g, ' ')}</span>
+                          <span className={`px-2 py-0.5 rounded-[4px] text-[9px] font-black uppercase tracking-wider ${activity.status === 'success' ? 'bg-green-500/10 text-green-400 border border-green-500/20' : 'bg-yellow-500/10 text-yellow-400 border border-yellow-500/20'}`}>{activity.status}</span>
                         </div>
-                        <span className="text-xs text-gray-400">
-                          {formatTime(activity.timestamp)}
-                        </span>
+                        <span className="text-[10px] font-bold text-gray-500 uppercase tracking-widest">{formatTime(activity.timestamp)}</span>
                       </div>
-                      <p className="text-sm text-gray-400">{formatAddress(activity.user)}</p>
-                      <div className="flex items-center gap-3 mt-1">
-                        <span className="text-xs text-gray-500">Block #{activity.blockHeight}</span>
-                        <span className="text-xs text-yellow-400">{formatSTX(activity.fee)} STX fee</span>
+                      <p className="text-sm font-bold text-gray-400 font-mono">{formatAddress(activity.user)}</p>
+                      <div className="flex items-center gap-4 mt-2">
+                        <span className="text-[10px] font-black text-gray-600 uppercase tracking-widest">Block #{activity.blockHeight}</span>
+                        <span className="text-[10px] font-black text-pulse-cyan/60 uppercase tracking-widest">{formatSTX(activity.fee)} STX Fee</span>
                       </div>
                     </div>
-                    <ExternalLink className="w-4 h-4 text-gray-500" />
-                  </a>
-                ))
-              )}
+                    <a href={`https://explorer.hiro.so/txid/${activity.txId}?chain=mainnet`} target="_blank" rel="noopener noreferrer" className="p-2 glass-morphism text-gray-500 hover:text-white transition-colors"><ExternalLink className="w-4 h-4" /></a>
+                  </div>
+                ))}
             </div>
-          </div>
-        </div>
-
-        {/* Contract Info */}
-        <div className="mt-6 p-5 bg-gradient-to-r from-purple-600/20 to-blue-600/20 border border-purple-500/30 rounded-xl">
-          <div className="flex items-start gap-5">
-            <div className="w-14 h-14 bg-gradient-to-br from-purple-500 to-blue-600 rounded-xl flex items-center justify-center flex-shrink-0 shadow-lg shadow-purple-500/30">
-              <Zap className="w-7 h-7 text-white" />
-            </div>
-            <div className="flex-1">
-              <h3 className="text-lg font-bold text-white mb-1">Live on Stacks Mainnet</h3>
-              <p className="text-gray-300 text-sm mb-3">All data fetched directly from the blockchain via Hiro API.</p>
-              <div className="flex flex-wrap gap-2">
-                <a
-                  href={`https://explorer.hiro.so/address/${PULSE_CORE_CONTRACT}?chain=mainnet`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="px-3 py-1 bg-white/10 rounded-full text-xs text-white hover:bg-white/20 transition-all flex items-center gap-1"
-                >
-                  pulse-core <ExternalLink className="w-3 h-3" />
-                </a>
-                <a
-                  href={`https://explorer.hiro.so/address/${PULSE_REWARDS_CONTRACT}?chain=mainnet`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="px-3 py-1 bg-white/10 rounded-full text-xs text-white hover:bg-white/20 transition-all flex items-center gap-1"
-                >
-                  pulse-rewards <ExternalLink className="w-3 h-3" />
-                </a>
-                <a
-                  href={`https://explorer.hiro.so/address/${PULSE_BADGE_CONTRACT}?chain=mainnet`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="px-3 py-1 bg-white/10 rounded-full text-xs text-white hover:bg-white/20 transition-all flex items-center gap-1"
-                >
-                  pulse-badge-nft <ExternalLink className="w-3 h-3" />
-                </a>
-                <span className="px-3 py-1 bg-green-500/20 rounded-full text-xs text-green-400">9 Chainhooks Active</span>
-              </div>
-            </div>
-          </div>
+          </section>
         </div>
       </main>
 
-      <footer className="relative z-10 border-t border-white/10 py-5 mt-8">
-        <p className="text-center text-gray-500 text-sm">ChainPulse • Stacks Builder Challenge Week 2 • Live on Mainnet</p>
+      <footer className="border-t border-white/5 py-12 mt-20 text-center">
+        <p className="text-[10px] font-bold text-gray-600 uppercase tracking-[0.2em]">ChainPulse • Stacks Ecosystem • Powered by Hiro Chainhooks</p>
       </footer>
     </div>
   );
