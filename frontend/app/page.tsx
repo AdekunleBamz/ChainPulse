@@ -260,15 +260,38 @@ export default function Dashboard() {
               <span className="text-xs font-bold text-gray-300 tracking-widest uppercase">Hiro Chainhooks Powered</span>
               <span className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" />
             </div>
-            <h1 className="text-6xl md:text-8xl font-black mb-8 leading-tight tracking-tighter text-white">
-              Pulse the <br /><span className="bg-gradient-to-r from-pulse-cyan via-pulse-purple to-pulse-pink bg-clip-text text-transparent">Blockchain</span>
+            {/* Main Heading */}
+            <h1 className="heading-xl mb-8">
+              <span className="text-white">Pulse the</span>
+              <br />
+              <span className="text-gradient">
+                Blockchain
+              </span>
             </h1>
-            <p className="text-xl text-gray-400 mb-12 max-w-2xl mx-auto font-medium">Real-time activity tracking on Stacks. Send pulses, earn rank, and dominate the leaderboard.</p>
+
+            {/* Subtitle */}
+            <p className="subheading mb-12 max-w-2xl mx-auto">
+              Real-time activity tracking on Stacks. Send pulses, earn rank, and dominate the leaderboard.
+            </p>
+
+            {/* CTA Buttons */}
             <div className="flex flex-col sm:flex-row items-center justify-center gap-6 mb-24">
-              <button onClick={connectWallet} className="group relative px-10 py-5 bg-white text-black rounded-2xl font-black text-xl hover:scale-105 transition-all flex items-center gap-3 active:scale-95 shadow-xl shadow-white/10">
-                <Wallet className="w-6 h-6" /> Connect Wallet <ArrowRight className="w-6 h-6 group-hover:translate-x-1 transition-transform" />
+              <button
+                onClick={connectWallet}
+                aria-label="Connect Stacks Wallet"
+                className="group relative px-10 py-5 bg-white text-black rounded-2xl font-black text-xl shadow-[0_0_40px_rgba(255,255,255,0.1)] hover:shadow-[0_0_60px_rgba(255,255,255,0.3)] hover:scale-105 active:scale-95 transition-all flex items-center gap-3 overflow-hidden"
+              >
+                <Wallet className="w-6 h-6" />
+                Connect Wallet
+                <ArrowRight className="w-6 h-6 group-hover:translate-x-1 transition-transform" />
               </button>
-              <button onClick={() => setShowDashboard(true)} className="px-10 py-5 glass-morphism font-black text-xl text-white hover:bg-white/10 transition-all active:scale-95">Launch Tracker</button>
+              <button
+                onClick={() => setShowDashboard(true)}
+                aria-label="Launch Dashboard"
+                className="px-10 py-5 glass-morphism font-black text-xl text-white hover:bg-white/10 active:scale-95 transition-all"
+              >
+                Launch Tracker
+              </button>
             </div>
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-6 mb-24">
               {[
