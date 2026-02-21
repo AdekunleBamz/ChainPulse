@@ -29,6 +29,18 @@ import {
   FungibleConditionCode,
   makeStandardSTXPostCondition
 } from '@stacks/transactions';
+import {
+  AreaChart,
+  Area,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  ResponsiveContainer,
+  BarChart,
+  Bar,
+  Cell
+} from 'recharts';
 import { Navbar } from '@/components/Navbar';
 
 const appConfig = new AppConfig(['store_write']);
