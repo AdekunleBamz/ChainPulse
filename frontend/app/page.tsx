@@ -79,12 +79,19 @@ interface Stats {
   successfulTxs: number;
 }
 
+interface ChartData {
+  time: string;
+  count: number;
+  fees: number;
+}
+
 export default function Dashboard() {
   const [walletConnected, setWalletConnected] = useState(false);
   const [userAddress, setUserAddress] = useState<string | null>(null);
   const [activities, setActivities] = useState<ActivityRecord[]>([]);
   const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>([]);
   const [stats, setStats] = useState<Stats>({ totalTransactions: 0, totalUsers: 0, totalFees: 0, successfulTxs: 0 });
+  const [chartData, setChartData] = useState<ChartData[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [txLoading, setTxLoading] = useState<string | null>(null);
@@ -120,6 +127,19 @@ export default function Dashboard() {
           status: tx.tx_status
         }));
       setActivities(processedActivities);
+
+      // Process chart data
+      const timeGroups: Record<string, { count: number, fees: number }> = {};
+      processedActivities.forEach(act => {
+        const time = new Date(act.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        if (!timeGroups[time]) timeGroups[time] = { count: 0, fees: 0 };
+        timeGroups[time].count++;
+        timeGroups[time].fees += act.fee;
+      });
+      const processedChartData = Object.entries(timeGroups)
+        .map(([time, data]) => ({ time, count: data.count, fees: data.fees }))
+        .slice(-10);
+      setChartData(processedChartData);
 
       const userStats: Record<string, LeaderboardEntry> = {};
       transactions.forEach((tx: Transaction) => {
