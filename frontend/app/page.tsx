@@ -305,11 +305,18 @@ export default function Dashboard() {
               { id: 'mega-pulse', fn: () => callContract('send-mega-pulse', [uintCV(5)], 500000), icon: Flame, name: 'Mega', cost: '~0.005 STX', color: 'hover:border-pulse-pink hover:shadow-pulse-pink/10' },
               { id: 'complete-challenge', fn: () => callContract('complete-challenge', [uintCV(1)], 300000), icon: Trophy, name: 'Challenge', cost: '~0.003 STX', color: 'hover:border-pulse-purple hover:shadow-pulse-purple/10' },
             ].map((action) => (
-              <button key={action.id} onClick={action.fn} disabled={txLoading !== null} className={`glass-morphism p-6 flex flex-col items-center group transition-all active:scale-95 ${action.color}`}>
+              <motion.button
+                key={action.id}
+                onClick={action.fn}
+                disabled={txLoading !== null}
+                whileHover={{ scale: 1.05, y: -2 }}
+                whileTap={{ scale: 0.95 }}
+                className={`glass-morphism p-6 flex flex-col items-center group transition-all ${action.color}`}
+              >
                 {txLoading === action.id ? <div className="w-8 h-8 mb-3 border-2 border-white/20 border-t-white rounded-full animate-spin" /> : <action.icon className="w-8 h-8 mb-3 transition-transform group-hover:scale-110" />}
                 <span className="font-black text-white text-sm uppercase tracking-wider">{action.name}</span>
                 <span className="text-[10px] text-gray-500 font-bold mt-1 uppercase leading-none">{action.cost}</span>
-              </button>
+              </motion.button>
             ))}
           </div>
         </section>
