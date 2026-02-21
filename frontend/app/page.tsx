@@ -407,7 +407,14 @@ export default function Dashboard() {
             <section className="lg:col-span-2 glass-morphism overflow-hidden">
               <div className="p-6 border-b border-white/5 flex items-center justify-between">
                 <h2 className="font-black text-white uppercase tracking-tight flex items-center gap-2"><Activity className="w-5 h-5 text-pulse-cyan" /> Live Activity</h2>
-                <div className="flex items-center gap-2 px-3 py-1 bg-green-500/10 rounded-full border border-green-500/20"><span className="w-1.5 h-1.5 bg-green-500 rounded-full animate-pulse" /><span className="text-[10px] font-black text-green-400 uppercase tracking-widest">Live Stream</span></div>
+                <div className="flex items-center gap-2 px-3 py-1 bg-green-500/10 rounded-full border border-green-500/20">
+                  <motion.span
+                    animate={{ scale: [1, 1.5, 1], opacity: [1, 0.5, 1] }}
+                    transition={{ duration: 2, repeat: Infinity }}
+                    className="w-1.5 h-1.5 bg-green-500 rounded-full"
+                  />
+                  <span className="text-[10px] font-black text-green-400 uppercase tracking-widest">Live Stream</span>
+                </div>
               </div>
               <div className="divide-y divide-white/5 h-[500px] overflow-y-auto font-medium">
                 {loading ? <div className="p-12 text-center text-gray-400 animate-pulse font-bold uppercase tracking-widest text-xs font-medium">Listening to Stacks...</div> :
