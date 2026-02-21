@@ -25,16 +25,25 @@ interface SidebarItemProps {
 }
 
 const SidebarItem = ({ icon: Icon, label, active, collapsed, onClick }: SidebarItemProps) => (
-    <button
-        onClick={onClick}
+    <a
+        href={`#${label.toLowerCase().replace(/\s+/g, '-')}`}
+        onClick={(e) => {
+            e.preventDefault();
+            const id = label.toLowerCase().replace(/\s+/g, '-');
+            const element = document.getElementById(id);
+            if (element) {
+                element.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+            onClick?.();
+        }}
         className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-300 group ${active
-                ? 'bg-pulse-cyan/10 text-pulse-cyan border border-pulse-cyan/20'
-                : 'text-gray-400 hover:bg-white/5 hover:text-white'
+            ? 'bg-pulse-cyan/10 text-pulse-cyan border border-pulse-cyan/20'
+            : 'text-gray-400 hover:bg-white/5 hover:text-white'
             }`}
     >
         <Icon className={`w-5 h-5 flex-shrink-0 transition-transform group-hover:scale-110 ${active ? 'text-pulse-cyan' : ''}`} />
-        {!collapsed && <span className="font-bold text-sm tracking-wide uppercase">{label}</span>}
-    </button>
+        {!collapsed && <span className="font-bold text-[10px] tracking-widest uppercase">{label}</span>}
+    </a>
 );
 
 export default function AppLayout({ children, userAddress, walletConnected, connectWallet }: any) {

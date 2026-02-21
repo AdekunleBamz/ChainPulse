@@ -41,7 +41,6 @@ import {
   Bar,
   Cell
 } from 'recharts';
-import { Navbar } from '@/components/Navbar';
 import AppLayout from './components/AppLayout';
 
 const appConfig = new AppConfig(['store_write']);
@@ -225,22 +224,7 @@ export default function Dashboard() {
   };
 
   return (
-    <div className="relative min-h-screen overflow-hidden">
-      <div className="fixed inset-0 pointer-events-none">
-        <motion.div
-          animate={{ x: [0, 20, 0], y: [0, -20, 0] }}
-          transition={{ duration: 10, repeat: Infinity, ease: "linear" }}
-          className="absolute -top-[10%] -left-[10%] w-[40%] h-[40%] bg-pulse-purple/10 rounded-full blur-[100px]"
-        />
-        <motion.div
-          animate={{ x: [0, -30, 0], y: [0, 10, 0] }}
-          transition={{ duration: 15, repeat: Infinity, ease: "linear" }}
-          className="absolute -bottom-[20%] -right-[10%] w-[50%] h-[50%] bg-pulse-cyan/10 rounded-full blur-[120px]"
-        />
-      </div>
-
-      <Navbar userAddress={userAddress} walletConnected={walletConnected} connectWallet={connectWallet} disconnectWallet={disconnectWallet} />
-
+    <div className="min-h-screen bg-[#050505]">
       <AnimatePresence mode="wait">
         {!showDashboard ? (
           <motion.main
@@ -347,7 +331,7 @@ export default function Dashboard() {
                 </motion.div>
               )}
 
-              <section className="mb-12">
+              <section id="dashboard" className="mb-12">
                 <div className="flex items-center gap-2 mb-6">
                   <div className="w-8 h-8 glass-morphism flex items-center justify-center rounded-lg"><Rocket className="w-4 h-4 text-pulse-purple" /></div>
                   <h2 className="text-xl font-black text-white uppercase tracking-tight">Quick Actions</h2>
@@ -377,6 +361,7 @@ export default function Dashboard() {
               </section>
 
               <motion.section
+                id="analytics"
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.2, duration: 0.6 }}
@@ -426,6 +411,7 @@ export default function Dashboard() {
               </motion.section>
 
               <motion.section
+                id="leaderboard"
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.3, duration: 0.6 }}
@@ -490,7 +476,7 @@ export default function Dashboard() {
               </motion.div>
 
               <div className="grid lg:grid-cols-3 gap-8">
-                <section className="lg:col-span-1 glass-morphism overflow-hidden border border-white/5">
+                <section id="leaderboard" className="lg:col-span-1 glass-morphism overflow-hidden border border-white/5">
                   <div className="p-6 border-b border-white/5 flex items-center justify-between bg-white/[0.02]">
                     <h2 className="font-black text-white uppercase tracking-tight flex items-center gap-2"><Trophy className="w-5 h-5 text-yellow-400" /> Leaderboard</h2>
                   </div>
@@ -520,7 +506,7 @@ export default function Dashboard() {
                   </div>
                 </section>
 
-                <section className="lg:col-span-2 glass-morphism overflow-hidden border border-white/5">
+                <section id="activity" className="lg:col-span-2 glass-morphism overflow-hidden border border-white/5">
                   <div className="p-6 border-b border-white/5 flex items-center justify-between bg-white/[0.02]">
                     <h2 className="font-black text-white uppercase tracking-tight flex items-center gap-2"><Activity className="w-5 h-5 text-pulse-cyan" /> Live Activity</h2>
                     <div className="flex items-center gap-2 px-3 py-1 bg-green-500/10 rounded-full border border-green-500/20">
