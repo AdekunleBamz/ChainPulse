@@ -42,6 +42,7 @@ import {
   Cell
 } from 'recharts';
 import { Navbar } from '@/components/Navbar';
+import AppLayout from './components/AppLayout';
 
 const appConfig = new AppConfig(['store_write']);
 const userSession = new UserSession({ appConfig });
