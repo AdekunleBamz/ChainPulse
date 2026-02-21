@@ -376,7 +376,12 @@ export default function Dashboard() {
               </div>
             </section>
 
-            <section className="mb-12">
+            <motion.section
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.2, duration: 0.6 }}
+              className="mb-12"
+            >
               <div className="flex items-center justify-between mb-6">
                 <div className="flex items-center gap-2">
                   <div className="w-8 h-8 glass-morphism flex items-center justify-center rounded-lg"><TrendingUp className="w-4 h-4 text-pulse-cyan" /></div>
@@ -418,9 +423,14 @@ export default function Dashboard() {
                   </AreaChart>
                 </ResponsiveContainer>
               </div>
-            </section>
+            </motion.section>
 
-            <section className="mb-12">
+            <motion.section
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.3, duration: 0.6 }}
+              className="mb-12"
+            >
               <div className="flex items-center gap-2 mb-6">
                 <div className="w-8 h-8 glass-morphism flex items-center justify-center rounded-lg"><Users className="w-4 h-4 text-pulse-purple" /></div>
                 <h2 className="text-xl font-black text-white uppercase tracking-tight">Top User Distribution</h2>
@@ -448,7 +458,7 @@ export default function Dashboard() {
                   </BarChart>
                 </ResponsiveContainer>
               </div>
-            </section>
+            </motion.section>
 
             <motion.div
               initial={{ opacity: 0, y: 10 }}
