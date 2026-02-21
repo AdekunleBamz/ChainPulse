@@ -27,6 +27,8 @@ interface SidebarItemProps {
 const SidebarItem = ({ icon: Icon, label, active, collapsed, onClick }: SidebarItemProps) => (
     <a
         href={`#${label.toLowerCase().replace(/\s+/g, '-')}`}
+        aria-label={label}
+        aria-current={active ? 'page' : undefined}
         onClick={(e) => {
             e.preventDefault();
             const id = label.toLowerCase().replace(/\s+/g, '-');
@@ -41,7 +43,7 @@ const SidebarItem = ({ icon: Icon, label, active, collapsed, onClick }: SidebarI
             : 'text-gray-400 hover:bg-white/5 hover:text-white'
             }`}
     >
-        <Icon className={`w-5 h-5 flex-shrink-0 transition-transform group-hover:scale-110 ${active ? 'text-pulse-cyan' : ''}`} />
+        <Icon className={`w-5 h-5 flex-shrink-0 transition-transform group-hover:scale-110 ${active ? 'text-pulse-cyan' : ''}`} aria-hidden="true" />
         {!collapsed && <span className="font-bold text-[10px] tracking-widest uppercase">{label}</span>}
     </a>
 );

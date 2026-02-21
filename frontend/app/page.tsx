@@ -348,11 +348,16 @@ export default function Dashboard() {
                       key={action.id}
                       onClick={action.fn}
                       disabled={txLoading !== null}
+                      aria-label={`${action.name} - ${action.cost}${txLoading === action.id ? ' (Loading)' : ''}`}
                       whileHover={{ scale: 1.05, y: -2 }}
                       whileTap={{ scale: 0.95 }}
                       className={`glass-morphism p-6 flex flex-col items-center group transition-all ${action.color}`}
                     >
-                      {txLoading === action.id ? <div className="w-8 h-8 mb-3 border-2 border-white/20 border-t-white rounded-full animate-spin" /> : <action.icon className="w-8 h-8 mb-3 transition-transform group-hover:scale-110" />}
+                      {txLoading === action.id ? (
+                        <div className="w-8 h-8 mb-3 border-2 border-white/20 border-t-white rounded-full animate-spin" role="status" aria-label="Loading" />
+                      ) : (
+                        <action.icon className="w-8 h-8 mb-3 transition-transform group-hover:scale-110" aria-hidden="true" />
+                      )}
                       <span className="font-black text-white text-sm uppercase tracking-wider">{action.name}</span>
                       <span className="text-[10px] text-gray-500 font-bold mt-1 uppercase leading-none">{action.cost}</span>
                     </motion.button>
