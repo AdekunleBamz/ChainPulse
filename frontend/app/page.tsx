@@ -422,12 +422,37 @@ export default function Dashboard() {
             </div>
           </section>
 
-          <motion.div
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.1, duration: 0.5 }}
-            className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-12"
-          >
+          <section className="mb-12">
+            <div className="flex items-center gap-2 mb-6">
+              <div className="w-8 h-8 glass-morphism flex items-center justify-center rounded-lg"><Users className="w-4 h-4 text-pulse-purple" /></div>
+              <h2 className="text-xl font-black text-white uppercase tracking-tight">Top User Distribution</h2>
+            </div>
+            <div className="h-[250px] w-full glass-morphism p-6 overflow-hidden">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={leaderboard.slice(0, 8).map(entry => ({ name: formatAddress(entry.user), count: entry.txCount }))}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" vertical={false} />
+                  <XAxis
+                    dataKey="name"
+                    axisLine={false}
+                    tickLine={false}
+                    tick={{ fill: 'rgba(255,255,255,0.3)', fontSize: 9, fontWeight: 'bold' }}
+                  />
+                  <YAxis hide />
+                  <Tooltip
+                    cursor={{ fill: 'rgba(255,255,255,0.05)' }}
+                    contentStyle={{ backgroundColor: 'rgba(13, 13, 13, 0.9)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '12px', fontSize: '10px' }}
+                  />
+                  <Bar dataKey="count" radius={[4, 4, 0, 0]}>
+                    {leaderboard.slice(0, 8).map((entry, index) => (
+                      <Cell key={`cell-${index}`} fill={index === 0 ? '#06b6d4' : 'rgba(139, 92, 246, 0.4)'} />
+                    ))}
+                  </Bar>
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          </section>
+
+          <div className="grid lg:grid-cols-3 gap-8">
             {[
               { label: 'Network Users', value: stats.totalUsers, icon: Users, color: 'text-pulse-cyan' },
               { label: 'Total Pulses', value: stats.totalTransactions, icon: Activity, color: 'text-pulse-purple' },
