@@ -12,10 +12,11 @@
     "@stacks/connect": "^7.7.0",
     "@stacks/network": "^6.16.0",
     "@stacks/transactions": "^6.17.0",
+    "framer-motion": "^12.34.3",
+    "lucide-react": "^0.454.0",
     "next": "14.2.15",
     "react": "^18",
-    "react-dom": "^18",
-    "lucide-react": "^0.454.0"
+    "react-dom": "^18"
   },
   "devDependencies": {
     "@types/node": "^22",
